@@ -15,8 +15,10 @@
 #endif
 
 /* open the device to write the bit stream into it */
-void shine_open_bit_stream(bitstream_t *bs, int size) {
-  bs->data = (unsigned char *)malloc(size * sizeof(unsigned char));
+// void shine_open_bit_stream(bitstream_t *bs, int size) {
+void shine_open_bit_stream(bitstream_t *bs, unsigned char *buf, int size) {
+  // bs->data = (unsigned char *)malloc(size * sizeof(unsigned char));
+  bs->data = buf;
   bs->data_size = size;
   bs->data_position = 0;
   bs->cache = 0;
@@ -25,8 +27,16 @@ void shine_open_bit_stream(bitstream_t *bs, int size) {
 
 /*close the device containing the bit stream */
 void shine_close_bit_stream(bitstream_t *bs) {
+#if 0
   if (bs->data)
     free(bs->data);
+#endif
+}
+
+static void debug_dumpbs(bitstream_t *bs)
+{
+  printf("=== BitStream: %p ===\n", bs);
+  printf("    data:%p, data_size=%d, data_position=%d, cache=%d(%08x), cache_bit=%d\n", bs->data, bs->data_size, bs->data_position, bs->cache, bs->cache, bs->cache_bits);
 }
 
 /*
@@ -45,14 +55,20 @@ void shine_putbits(bitstream_t *bs, unsigned int val, unsigned int N) {
     printf("Upper bits (higher than %d) are not all zeros.\n", N);
 #endif
 
+// debug_dumpbs(bs);
   if (bs->cache_bits > N) {
     bs->cache_bits -= N;
     bs->cache |= val << bs->cache_bits;
   } else {
     if (bs->data_position + sizeof(unsigned int) >= bs->data_size) {
+#if 0
+printf("Re-alloced : %d\n", bs->data_size + (bs->data_size / 2));
       bs->data = (unsigned char *)realloc(bs->data,
                                           bs->data_size + (bs->data_size / 2));
       bs->data_size += (bs->data_size / 2);
+#else
+      printf("[FAITAL Error]: data is over the memory... to %d\n", bs->data_size + (bs->data_size / 2));
+#endif
     }
 
     N -= bs->cache_bits;
