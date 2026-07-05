@@ -107,7 +107,9 @@ int shine_check_config(int freq, int bitr);
  *
  * This function returns NULL if it was not able to allocate memory data for
  * the encoder. */
-shine_t shine_initialise(shine_config_t *config);
+// int shine_initialise(shine_config_t *pub_config, shine_t config);
+int shine_initialise(shine_config_t *pub_config, shine_t config,
+                     unsigned char *buf, int size);
 
 /* Maximun possible value for the function below. */
 #define SHINE_MAX_SAMPLES 1152

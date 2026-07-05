@@ -1,5 +1,7 @@
 /* layer3.c */
 
+#include <errno.h>
+
 #include "layer3.h"
 #include "bitstream.h"
 #include "l3bitstream.h"
@@ -78,17 +80,20 @@ int shine_samples_per_pass(shine_t s) {
 }
 
 /* Compute default encoding values. */
-shine_global_config *shine_initialise(shine_config_t *pub_config) {
+int shine_initialise(shine_config_t *pub_config, shine_t config,
+                     unsigned char *buffer, int size) {
   double avg_slots_per_frame;
-  shine_global_config *config;
+  // shine_global_config *config;
 
   if (shine_check_config(pub_config->wave.samplerate, pub_config->mpeg.bitr) <
       0)
-    return NULL;
+    return -EINVAL;
 
+#if 0
   config = calloc(1, sizeof(shine_global_config));
   if (config == NULL)
     return config;
+#endif
 
   shine_subband_initialise(config);
   shine_mdct_initialise(config);
@@ -134,7 +139,8 @@ shine_global_config *shine_initialise(shine_config_t *pub_config) {
   if (config->mpeg.frac_slots_per_frame == 0)
     config->mpeg.padding = 0;
 
-  shine_open_bit_stream(&config->bs, BUFFER_SIZE);
+  // shine_open_bit_stream(&config->bs, BUFFER_SIZE);
+  shine_open_bit_stream(&config->bs, buffer, size);
 
   memset((char *)&config->side_info, 0, sizeof(shine_side_info_t));
 
@@ -144,7 +150,7 @@ shine_global_config *shine_initialise(shine_config_t *pub_config) {
   else /* MPEG 2 */
     config->sideinfo_len = 8 * ((config->wave.channels == 1) ? 4 + 9 : 4 + 17);
 
-  return config;
+  return 0;
 }
 
 static unsigned char *shine_encode_buffer_internal(shine_global_config *config,
@@ -204,5 +210,5 @@ unsigned char *shine_flush(shine_global_config *config, int *written) {
 
 void shine_close(shine_global_config *config) {
   shine_close_bit_stream(&config->bs);
-  free(config);
+  // free(config);
 }

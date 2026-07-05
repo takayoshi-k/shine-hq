@@ -22,6 +22,8 @@
 
 /* Required headers from libshine. */
 #include "layer3.h"
+#include "types.h"
+#include "bitstream.h"
 
 /* Local header */
 #include "main.h"
@@ -34,6 +36,7 @@ int quiet = 0;
 int _verbose = 0;
 int stereo = STEREO;
 int force_mono = 0;
+unsigned char workmem[BUFFER_SIZE];
 
 int verbose() { return _verbose; }
 
@@ -144,7 +147,7 @@ int main(int argc, char **argv) {
   time_t start_time, end_time;
   int16_t buffer[2 * SHINE_MAX_SAMPLES];
   shine_config_t config;
-  shine_t s;
+  struct shine_global_flags s;
   int written;
   unsigned char *data;
   int samples_per_pass;
@@ -194,7 +197,11 @@ int main(int argc, char **argv) {
     config.mpeg.mode = MONO;
 
   /* Initiate encoder */
-  s = shine_initialise(&config);
+  if (shine_initialise(&config, &s, workmem, BUFFER_SIZE) != 0)
+    {
+      printf("Initialize error\n");
+      return -1;
+    }
 
   // assert(s != NULL);
 
@@ -202,11 +209,11 @@ int main(int argc, char **argv) {
   if (!quiet)
     check_config(&config);
 
-  samples_per_pass = shine_samples_per_pass(s);
+  samples_per_pass = shine_samples_per_pass(&s);
 
   /* All the magic happens here */
   while (wave_get(buffer, &wave, samples_per_pass)) {
-    data = shine_encode_buffer_interleaved(s, buffer, &written);
+    data = shine_encode_buffer_interleaved(&s, buffer, &written);
     if (write_mp3(written, data, &config) != written) {
       fprintf(stderr, "shineenc: write error\n");
       return 1;
@@ -214,11 +221,11 @@ int main(int argc, char **argv) {
   }
 
   /* Flush and write remaining data. */
-  data = shine_flush(s, &written);
+  data = shine_flush(&s, &written);
   write_mp3(written, data, &config);
 
   /* Close encoder. */
-  shine_close(s);
+  shine_close(&s);
 
   /* Close the wave file (using the wav reader) */
   wave_close(&wave);
